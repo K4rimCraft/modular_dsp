@@ -11,7 +11,7 @@ pastOut1 = 0
 pastIn1 = 0
 pastOut2 = 0
 pastIn2 = 0
-chunkcount = 0
+
 
 
 def map_value(value, from_min, from_max, to_min, to_max):
@@ -288,15 +288,70 @@ class freqRes(pg.PlotDataItem):
 
 
 
+class SoundWorker(QObject):
+    samples = pyqtSignal(np.ndarray)
+    chunkcount = 0
+
+    def run(self): 
+      
+        try:
+            
+            samplerate = sounddevice.query_devices(None, "output")["default_samplerate"]
+           
+            def callback(outdata, _, __, status):
+                
+                if status:
+                    print(status)
+                
+                time = (self.chunkcount * chunksize + np.arange(chunksize)) / samplerate
+                output = square(1000, time)
+                self.samples.emit(output) 
+                output = output.reshape(-1, 1)  # For multiple Channels
+
+                # outdata[:] = amplitude * numpy.sin(2 * numpy.pi * frequency * time)
+                outdata[:] = output
+                self.chunkcount += 1
+
+            with sounddevice.OutputStream(
+                device=None,
+                channels=1,
+                callback=callback,
+                samplerate=samplerate,
+                blocksize=chunksize,
+            ):
+                print("#" * 80)
+                print("press Return to quit")
+                print("#" * 80)
+                input()
+
+        except KeyboardInterrupt:
+            print("Interrupt")
+        except Exception as e:
+            print(e)
+
+
+
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
         self.freqResponse = freqRes()
+        self.soundFFT = pg.PlotDataItem()
         # self.arg = None
         # self.bandwidth = None
-        self.start_t = time.time() # used for benchmarking
+        # self.start_t = time.time() # used for benchmarking
         super().__init__()
 
+        self.soundFFT.setPen(pg.mkPen(width=3, color="w"))
+        
+        
+        self.sound_thread = QThread()
+        self.sound_thread.setObjectName('Sound_Thread') # so we can see it in htop, note you have to hit F2 -> Display options -> Show custom thread names
+        self.worker = SoundWorker()
+        self.worker.moveToThread(self.sound_thread)
+        
+      
+        
         myPlotITEM = pg.PlotItem()
         myPlotITEM.setMouseEnabled(x=False, y=False)
         myPlotITEM.hideButtons()
@@ -307,20 +362,32 @@ class MainWindow(QMainWindow):
         myPlotITEM.setYRange(0, 2)
         # myPlotITEM.disableAutoRange(axis=None)
 
-        myFloatingPoints = Graph()
-        myFloatingPoints.connect(self.fefef)
+        # myFloatingPoints = Graph()
+        # myFloatingPoints.connect(self.fefef)
 
-        x = np.linspace(2000, 19000, 5)
-        pos = np.column_stack((x, x**0))
-        myFloatingPoints.setData(pos=pos, size=10, pxMode=True)
+        # x = np.linspace(2000, 19000, 5)
+        # pos = np.column_stack((x, x**0))
+        # myFloatingPoints.setData(pos=pos, size=10, pxMode=True)
 
-        myPlotITEM.addItem(myFloatingPoints)
+        # myPlotITEM.addItem(myFloatingPoints)
+        
         myPlotITEM.addItem(pg.GridItem())
 
-        myPlotITEM.addItem(self.freqResponse)
+        myPlotITEM.addItem(self.soundFFT)
 
         self.setCentralWidget(pg.PlotWidget(plotItem=myPlotITEM))
 
+        def fftGraphUpdate(samples):
+            Y = (2/ chunksize) * np.abs(np.fft.fft(samples))[1 : int(chunksize / 2)]
+            X = np.arange(len(Y)) * 44100 / chunksize
+            self.soundFFT.setData(X, Y)
+        self.worker.samples.connect(fftGraphUpdate) # connect the signal to the callback
+        
+        
+        self.sound_thread.started.connect(self.worker.run) # kicks off the worker when the thread starts
+        self.sound_thread.start()
+        
+    
     def fefef(self, arg, bandwidth):
         self.freqResponse.compute(
             arg[0][0],
