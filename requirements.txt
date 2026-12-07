@@ -1,0 +1,17 @@
+cffi==1.17.1
+darkdetect==0.7.1
+llvmlite==0.44.0
+NodeGraphQt==0.6.38
+numba==0.61.2
+numpy==1.26.4
+pycparser==2.22
+pyqtdarktheme==2.1.0
+pyqtgraph==0.13.7
+PySide2==5.15.2.1
+pywinstyles==1.8
+Qt.py==1.4.4
+scipy==1.15.2
+shiboken2==5.15.2.1
+sounddevice==0.5.1
+soundfile==0.13.1
+types-pyside2==5.15.2.1.7

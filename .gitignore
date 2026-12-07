@@ -1,0 +1,23 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments & local environment files
+/Include/
+/Lib/
+/Scripts/
+/share/
+pyvenv.cfg
+.venv/
+venv/
+env/
+
+# Backup archives and large raw audio fixtures
+*.zip
+*.wav
+*.opus
+
+# IDE / editor settings
+.vscode/
+.idea/
