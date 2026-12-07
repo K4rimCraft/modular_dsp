@@ -21,3 +21,6 @@ env/
 # IDE / editor settings
 .vscode/
 .idea/
+
+# Stock NodeGraphQt examples
+/examples/

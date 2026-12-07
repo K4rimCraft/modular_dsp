@@ -63,3 +63,4 @@ Wire audio sources, effects, and analyzers on an interactive dark-themed patchba
 
 - **`main`**: Clean, modular node-based DSP studio.
 - **`scratch`**: Archived experimental UI/node scripts and obsolete prototypes.
+- **`legacy-prototype`**: Original April 2025 early prototype commits from the repository's initial history.
